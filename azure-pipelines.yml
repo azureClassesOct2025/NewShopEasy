@@ -1,0 +1,45 @@
+# Docker
+# Build a Docker image
+# https://docs.microsoft.com/azure/devops/pipelines/languages/docker
+
+trigger:
+- none
+
+resources:
+- repo: self
+
+variables:
+  tag: '$(Build.BuildId)'
+
+stages:
+
+- stage: BuildLogViewerService
+  displayName: Build LogViewer Service
+  jobs:
+  - job: BuildLogViewerService
+    displayName: Build LogViewer Service
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: Docker@2
+      displayName: Build an image
+      inputs:
+        command: build
+        dockerfile: '$(Build.SourcesDirectory)/LogViewerService/Dockerfile'
+        tags: |
+          $(tag)
+    - task: Docker@2
+      displayName: Build log viewer image
+      inputs:
+        command: build
+        dockerfile: '$(Build.SourcesDirectory)/LogViewerService/Dockerfile'
+        repository: namelogviewerservice
+        tags: |
+          $(tag)
+
+    - script: |
+        docker save namelogviewerservice:$(tag) -o $(Build.ArtifactStagingDirectory)/namelogviewerservice.tar
+      displayName: Save Docker image as tar
+
+    - publish: $(Build.ArtifactStagingDirectory)
+      artifact: docker-image-LogViewer
